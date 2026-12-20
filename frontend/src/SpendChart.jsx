@@ -1,0 +1,1 @@
+import{ResponsiveContainer,AreaChart,Area,XAxis,Tooltip}from'recharts';export default function SpendChart({data}){return <ResponsiveContainer width="100%" height="100%"><AreaChart data={data}><XAxis dataKey="day"/><Tooltip formatter={v=>`₹${v}`}/><Area dataKey="amount" stroke="#173f35" fill="#dce8d9"/></AreaChart></ResponsiveContainer>}

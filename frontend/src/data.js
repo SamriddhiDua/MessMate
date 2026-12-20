@@ -1,0 +1,3 @@
+export const student={name:'Aarav',hostel:'Tagore Hall',college:'NIT'};
+export const menu=[['Monday','Idli sambar','Rajma chawal','Poha & chai','Paneer masala'],['Tuesday','Aloo paratha','Dal tadka, roti','Bread pakora','Veg pulao'],['Wednesday','Upma','Chole bhature','Samosa','Mix veg, roti'],['Thursday','Puri bhaji','Kadhi rice','Sprout chaat','Egg curry'],['Friday','Dosa','Veg biryani','Pav bhaji','Dal makhani']];
+export const groups=[{name:'Friday comfort food',place:'Green Bowl Kitchen',count:4,deadline:'Today · 7:30 PM',emoji:'🥗'},{name:'Late-night study fuel',place:'Chai & Chapters',count:3,deadline:'Today · 9:00 PM',emoji:'☕'},{name:'Sunday biryani club',place:'Hyderabad House',count:6,deadline:'Tomorrow · 12:30 PM',emoji:'🍛'}];
