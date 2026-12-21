@@ -35,3 +35,28 @@ Prefix `/api/v1`; request/response bodies are DTOs. Auth column means access JWT
 | GET | `/admin/overview` | Operations summary | Admin | — → aggregate |
 
 Use decimal strings for money, UTC timestamps and consistent error envelope. Restrict uploaded types/size and return opaque upload references. No endpoint is implemented in Phase 0.
+
+## Foundation endpoint
+
+| Method | URL | Purpose | Auth |
+|---|---|---|---|
+| GET | `/actuator/health` | Spring application and configured database health | No |
+
+Actuator exposes only `health`; health component details are hidden. The endpoint uses Spring Boot's standard response. No business API routes are implemented in Phase 2 foundation yet.
+
+## Authentication and campus profile (implemented)
+
+| Method | Endpoint | Access | Result |
+|---|---|---|---|
+| POST | `/api/v1/auth/register` | Public | Validated profile, BCrypt password hash, HttpOnly JWT cookie |
+| POST | `/api/v1/auth/login` | Public | Authenticated public profile and cookie |
+| GET | `/api/v1/auth/me` | Student | Safe profile including campus, hostel, budget, diet, food likes/dislikes and notification preference |
+| PUT | `/api/v1/auth/me` | Student | Update profile and normalized preference rows |
+| POST | `/api/v1/auth/logout` | Public | Revoke a presented valid token by SHA-256 hash, then clear cookie |
+| GET | `/api/v1/campuses` | Public | Campus list with data provenance |
+| GET | `/api/v1/campuses/{campusId}/hostels` | Public | Active, configured hostel choices |
+| POST | `/api/v1/campuses/{campusId}/hostels` | Admin | Add a configured hostel with category and provenance |
+
+Registration requires `campusId`, `hostelId`, `monthlyFoodBudgetInr`, `dietaryPreference`, `foodLikes`, `foodDislikes`, and `mealNotificationsEnabled` in addition to name, email, password, and optional room number. CGC Landran's supplied name/address are tagged `USER_PROVIDED_INFORMATION`, not independently verified. No official hostel names are seeded; an administrator must add records. Existing user rows are preserved by additive V2/V3 migrations and the new profile columns are nullable for existing accounts.
+
+Logout revocation stores only a SHA-256 token digest and expiry. Expired JWTs fail signature/expiry parsing; a scheduled cleanup removes expired revocation entries every six hours. Authentication uses a stateless cookie and no generated in-memory user service. Menus, OCR, feedback/radar and restaurant catalogue are not implemented by these endpoints.
