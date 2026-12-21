@@ -10,7 +10,7 @@ npm install
 npm run dev -- --host 127.0.0.1
 ```
 
-Vite serves the app at http://127.0.0.1:5173/ by default. Build with `npm run build`; lint with `npm run lint`. This project uses JavaScript, not TypeScript, and has no separate typecheck command.
+Vite serves the app at http://127.0.0.1:5174/ by default. Build with `npm run build`; lint with `npm run lint`. This project uses JavaScript, not TypeScript, and has no separate typecheck command.
 
 ## Routes
 
