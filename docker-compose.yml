@@ -14,7 +14,8 @@ services:
       timeout: 3s
       retries: 20
     ports:
-      - "${POSTGRES_PORT:-5432}:5432"
+      - "5433:5432"
+
   backend:
     build:
       context: ./backend
@@ -30,9 +31,13 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
       JWT_EXPIRY_SECONDS: ${JWT_EXPIRY_SECONDS:-900}
       JWT_COOKIE_SECURE: ${JWT_COOKIE_SECURE:-false}
-      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:5173}
+      CORS_ALLOWED_ORIGIN: ${CORS_ALLOWED_ORIGIN:-http://localhost:5174}
+      MENU_STORAGE_DIRECTORY: /app/private-menu-uploads
+    volumes:
+      - messmate-menu-uploads:/app/private-menu-uploads
     ports:
-      - "${SERVER_PORT:-8080}:8080"
+      - "8081:8080"
+
 volumes:
   messmate-postgres:
-
+  messmate-menu-uploads:

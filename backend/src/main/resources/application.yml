@@ -1,4 +1,8 @@
 spring:
+  servlet:
+    multipart:
+      max-file-size: ${MENU_MAX_FILE_SIZE:10MB}
+      max-request-size: ${MENU_MAX_REQUEST_SIZE:50MB}
   application:
     name: messmate-backend
   datasource:
@@ -29,10 +33,16 @@ management:
         include: health
   endpoint:
     health:
-      show-details: never
+      show-details: always
       probes:
         enabled: true
 app:
+  menu:
+    storage-directory: ${MENU_STORAGE_DIRECTORY:./private-menu-uploads}
+    max-file-bytes: ${MENU_MAX_FILE_BYTES:10485760}
+    max-pages: ${MENU_MAX_PAGES:10}
+    max-files: ${MENU_MAX_FILES:5}
+    ocr-command: ${MENU_OCR_COMMAND:tesseract}
   jwt:
     secret: ${JWT_SECRET}
     expiry-seconds: ${JWT_EXPIRY_SECONDS:900}

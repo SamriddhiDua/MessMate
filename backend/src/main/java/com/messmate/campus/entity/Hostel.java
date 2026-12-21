@@ -2,7 +2,7 @@ package com.messmate.campus.entity;
 import jakarta.persistence.*;
 import java.util.UUID;
 @Entity @Table(name="hostels",uniqueConstraints=@UniqueConstraint(name="uq_hostel_campus_name",columnNames={"campus_id","name"})) public class Hostel {
- public enum Category { BOYS,GIRLS,COED,OTHER }
+ public enum Category { BOYS,GIRLS,COED,OTHER,UNKNOWN }
  @Id private UUID id; @ManyToOne(fetch=FetchType.LAZY,optional=false) @JoinColumn(name="campus_id",nullable=false) private Campus campus;
  @Column(nullable=false,length=160) private String name; @Enumerated(EnumType.STRING) @Column(nullable=false,length=16) private Category category;
  @Column(nullable=false) private boolean active; @Column(nullable=false,length=40) private String provenance; @Column(name="source_description",nullable=false,length=500) private String sourceDescription;

@@ -25,25 +25,22 @@ Vite serves the app at http://127.0.0.1:5173/ by default. Build with `npm run bu
 
 ## Project structure
 
-`src/main.jsx` contains the app shell and route screens, `src/style.css` contains design tokens and responsive styling, `src/data.js` contains mock hostel data, `src/SpendChart.jsx` contains the lazily loaded Recharts visualization, and `src/services/api.js` configures Axios for later use without making requests. Vite and ESLint configuration are at the frontend root.
+`src/main.jsx` contains the app shell and route screens, `src/style.css` contains design tokens and responsive styling, `src/data.js` contains mock hostel data, `src/SpendChart.jsx` contains the lazily loaded Recharts visualization, and `src/services/api.js` configures the credentialed Axios client. Vite and ESLint configuration are at the frontend root.
 
 ## Scope and limitations
 
-Data and actions are demos. Authentication does not create accounts or sessions. Radar does not call AI. Group joins do not create carts; local group creation does not place orders. Payments, restaurant integrations, live synchronization, and reward redemption are not implemented. Dependency audit requires network access to npm's advisory service.
+Authentication and campus profiles use the backend. Phase 4 menus and uploads use persistent records. Other product screens retain demo data. Radar does not call AI. Group joins do not create carts; local group creation does not place orders. Payments, restaurant integrations, live synchronization, and reward redemption are not implemented. Dependency audit requires network access to npm's advisory service.
 ## Phase 2 status
 
-Phase 1 frontend foundation is complete and committed. Phase 2 backend foundation is in progress on `feature/phase-2-backend`; no business modules, auth, or database tables are implemented yet.
+The backend supports authentication, campus profiles and Phase 4 menu management. Other product modules remain frontend demonstrations.
 
 ## Backend foundation
 
-Java 21 / Spring Boot 3.5, Maven, PostgreSQL 16, Flyway and Actuator health are configured under `backend/`. Start PostgreSQL and the backend with `docker compose up --build`; health is available at `http://localhost:8080/actuator/health`. Set local values in `.env` from `.env.example` first. Never commit `.env`.
+Java 21, Spring Boot 4.2, Maven, PostgreSQL 16, Flyway and Actuator health are configured under `backend/`. Set local values in `.env` from `.env.example` first. Never commit `.env`. With the example host port, health is at http://localhost:8081/actuator/health. Build the host JAR before building the Compose backend image.
 
 For local source execution, install Maven 3.9+ and run `mvn -f backend/pom.xml spring-boot:run`; run tests with `mvn -f backend/pom.xml test (requires Maven 3.6.3+)`. Maven is not installed in the current environment, and a Maven Wrapper was not generated because its bootstrap artifacts could not be reliably obtained here. V1 is the original users migration; additive V2 and V3 migrations add token revocation and student campus/profile schema.
 
 The frontend remains separately runnable from `frontend/` with `npm install` and `npm run dev`.
-## Backend tool availability
-
-The backend foundation uses Spring Boot 4.2.0 on Java 21. The current environment has Java 21 but no global Maven installation. Maven Wrapper bootstrap was attempted, but the required official wrapper distribution/JAR could not be obtained because DNS resolution to Maven Central and GitHub failed (`Could not resolve host`). No fake wrapper files were added. Install Maven 3.6.3+ for local Maven commands, or run the Docker build in an environment with Docker available. Docker CLI is present but the daemon is not running here.
 # MessMate authentication setup
 
 The frontend sends credentialed requests to `http://localhost:8081/api/v1` by default. Override `VITE_API_BASE_URL` in the frontend process if the API uses another URL. The backend allows the configured `CORS_ALLOWED_ORIGIN` (default `http://localhost:5173`). Do not put credentials or JWT signing secrets in frontend variables.
@@ -82,4 +79,13 @@ Phase 3 registration now requires a configured campus and hostel, monthly INR fo
 
 `GET` and `PUT /api/v1/auth/me` read/update a student's profile. Logout revokes valid presented JWTs using a stored SHA-256 digest before clearing the cookie; raw JWTs are not stored. V2 and V3 are additive; V1 is unchanged. Existing users remain intact and can complete missing profile fields through the profile page.
 
-The menu-management, OCR/upload, feedback/radar and restaurant catalogue parts of the larger prototype brief remain unimplemented. There is no Swiggy integration, live ordering, delivery, or payment.
+Feedback/radar and restaurant catalogue backend functionality remain outside Phase 4. There is no Swiggy integration, live ordering, delivery, or payment.
+## Phase 4 weekly menus and private uploads
+
+The weekly menu, upload history, preview and administrator editor are available at `/weekly-menu`, `/menu-upload`, `/menu-history`, `/menu-uploads/:id` and `/menu-admin`. Sign in first. Administrators create a draft, add meals and items, save, then publish. Copy a version to make a new draft. Published versions remain available in history.
+
+V5 seeds an illustrative week labelled DEMO_DATA. It contains placeholders and has no official CGC menu status. Replace it with sourced entries through the editor. No hostel building names are seeded.
+
+Uploads are stored in `MENU_STORAGE_DIRECTORY` outside the frontend. The Compose backend uses its own `messmate-menu-uploads` volume. Defaults are 10 MB per file, five files per request and ten PDF pages. Digital PDFs use PDFBox. Scanned PDFs and images require the local `tesseract` executable configured by `MENU_OCR_COMMAND`. The default runtime image does not include Tesseract. If OCR is unavailable, the upload remains available for manual correction and confirmation. Processing runs synchronously in this prototype.
+
+Run `mvn -f backend/pom.xml clean verify` before `docker compose --project-name messmate build backend`, then `docker compose --project-name messmate up -d backend`. Run frontend checks from `frontend` with `npm test`, `npm run lint` and `npm run build`.
