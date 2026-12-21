@@ -1,0 +1,12 @@
+CREATE TABLE dietary_tags(code VARCHAR(40) PRIMARY KEY,label VARCHAR(100));
+INSERT INTO dietary_tags VALUES ('VEGETARIAN','Vegetarian'),('VEGAN','Vegan');
+CREATE TABLE weekly_menus(id UUID PRIMARY KEY,campus_id UUID,hostel_id UUID,week_start DATE,version INT,status VARCHAR(16),provenance VARCHAR(40),source_description VARCHAR(500),created_by UUID,created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,published_at TIMESTAMP);
+CREATE TABLE menu_meals(id UUID PRIMARY KEY,weekly_menu_id UUID REFERENCES weekly_menus(id) ON DELETE CASCADE,day_of_week SMALLINT,meal_type VARCHAR(20),starts_at TIME,ends_at TIME);
+CREATE TABLE menu_items(id UUID PRIMARY KEY,meal_id UUID REFERENCES menu_meals(id) ON DELETE CASCADE,name VARCHAR(160),description VARCHAR(500),sort_order INT);
+CREATE TABLE menu_item_dietary_tags(menu_item_id UUID REFERENCES menu_items(id) ON DELETE CASCADE,dietary_tag_code VARCHAR(40),PRIMARY KEY(menu_item_id,dietary_tag_code));
+CREATE TABLE menu_uploads(id UUID PRIMARY KEY,uploader_id UUID,campus_id UUID,original_filename VARCHAR(255),storage_key VARCHAR(80),content_type VARCHAR(80),file_size_bytes BIGINT,source_classification VARCHAR(24) DEFAULT 'STUDENT_UPLOAD',processing_status VARCHAR(16),error_details VARCHAR(500),created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE menu_extraction_results(upload_id UUID PRIMARY KEY REFERENCES menu_uploads(id) ON DELETE CASCADE,extracted_text CLOB,extraction_provider VARCHAR(32),status VARCHAR(16),error_details VARCHAR(500),updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE menu_extraction_entries(id UUID PRIMARY KEY,upload_id UUID REFERENCES menu_uploads(id) ON DELETE CASCADE,day_of_week SMALLINT,menu_date DATE,meal_type VARCHAR(20),starts_at TIME,ends_at TIME,item_name VARCHAR(160),uncertain BOOLEAN,sort_order INT);
+CREATE TABLE menu_extraction_entry_tags(entry_id UUID REFERENCES menu_extraction_entries(id) ON DELETE CASCADE,dietary_tag_code VARCHAR(40),PRIMARY KEY(entry_id,dietary_tag_code));
+ALTER TABLE weekly_menus ADD COLUMN recurring BOOLEAN DEFAULT FALSE NOT NULL;
+ALTER TABLE weekly_menus ADD COLUMN menu_name VARCHAR(160);

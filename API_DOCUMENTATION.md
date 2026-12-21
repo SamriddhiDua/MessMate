@@ -60,3 +60,43 @@ Actuator exposes only `health`; health component details are hidden. The endpoin
 Registration requires `campusId`, `hostelId`, `monthlyFoodBudgetInr`, `dietaryPreference`, `foodLikes`, `foodDislikes`, and `mealNotificationsEnabled` in addition to name, email, password, and optional room number. CGC Landran's supplied name/address are tagged `USER_PROVIDED_INFORMATION`, not independently verified. No official hostel names are seeded; an administrator must add records. Existing user rows are preserved by additive V2/V3 migrations and the new profile columns are nullable for existing accounts.
 
 Logout revocation stores only a SHA-256 token digest and expiry. Expired JWTs fail signature/expiry parsing; a scheduled cleanup removes expired revocation entries every six hours. Authentication uses a stateless cookie and no generated in-memory user service. Menus, OCR, feedback/radar and restaurant catalogue are not implemented by these endpoints.
+## Phase 4 menu endpoints
+
+All endpoints use the existing authenticated cookie. Administrator endpoints also require the ADMIN role.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/v1/menus?date=YYYY-MM-DD` | Published menus for the student's campus and hostel |
+| GET | `/api/v1/menus?history=true` | Previous published versions |
+| GET | `/api/v1/menus/admin?campusId=UUID` | Administrator version list |
+| POST | `/api/v1/menus` | Create draft with campusId, optional hostelId, weekStart, provenance, sourceDescription and meals |
+| PUT | `/api/v1/menus/{id}` | Replace draft contents |
+| POST | `/api/v1/menus/{id}/publish` | Publish a draft and archive the previous published version for the same week and scope |
+| POST | `/api/v1/menus/{id}/archive` | Archive a version |
+| POST | `/api/v1/menu-uploads` | Multipart `files` parts, one or more |
+| GET | `/api/v1/menu-uploads` | Current student's upload history |
+| GET | `/api/v1/menu-uploads/{id}` | Private status, original text and preview |
+| PUT | `/api/v1/menu-uploads/{id}/preview` | Save `{ "entries": [...] }` corrections |
+| POST | `/api/v1/menu-uploads/{id}/confirm` | Confirm corrected entries |
+| POST | `/api/v1/menu-uploads/{id}/retry` | Retry extraction |
+| DELETE | `/api/v1/menu-uploads/{id}` | Cancel an unconfirmed upload |
+
+Each meal has dayOfWeek (1–7), mealType, optional startsAt and endsAt, and items with name, optional description and tags. Preview entries have dayOfWeek, optional date, mealType, startsAt, endsAt, itemName, uncertain and tags. Confirm requires resolved day and meal fields and uncertain set to false. Tags come from dietary_tags. Uploads never modify campus menus.
+# Student prototype journeys
+
+These endpoints use the existing authenticated student session. Group checkout is a local simulation and never sends an order or payment to a restaurant.
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/v1/radar?date=YYYY-MM-DD` | Published meals for the selected week, feedback counts and rule-based demo alternatives |
+| PUT | `/api/v1/radar/meals/{id}/feedback` | Save `LIKE`, `SKIP` or `NOT_INTERESTED` |
+| GET | `/api/v1/catalogue/restaurants` | Simulated campus catalogue and prices |
+| GET / POST | `/api/v1/group-orders` | List or create a group |
+| POST | `/api/v1/group-orders/join` | Join with an invitation code |
+| GET | `/api/v1/group-orders/{id}` | View a joined group and participant shares |
+| PUT | `/api/v1/group-orders/{id}/cart` | Set an individual item quantity, with zero removing it |
+| POST | `/api/v1/group-orders/{id}/checkout` or `/cancel` | Simulate checkout or cancel an open group |
+| GET / PUT | `/api/v1/budgets/me` | Read spending or set the current month's budget |
+| GET | `/api/v1/mess-wars` | Campus leaderboard, personal points and challenge progress |
+
+Simulated checkout records one expense and ten points per participant with a nonempty cart. Repeating checkout returns the existing result. Recommendations use recorded preferences and a daily budget estimate. Gap scores are withheld until three responses exist.
