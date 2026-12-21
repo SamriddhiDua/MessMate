@@ -4,9 +4,9 @@
 MessMate by The Mess Fixers is a hostel-focused food technology platform for affordable meal alternatives, collaborative ordering and budget awareness. The prototype will simulate ordering, payments, rider readiness and restaurant acceptance where live integrations are unavailable.
 
 ## Phase plan
-0. Architecture and initialization — complete as documentation; repository foundation only.
-1. Frontend UI/UX foundation.
-2. Authentication and hostel ecosystem.
+0. Architecture and initialization — complete.
+1. Frontend UI/UX foundation — complete.
+2. Backend foundation — in progress; Phase 3 authentication/user management is being built on this foundation.
 3. AI Mess-Gap Radar.
 4. Group ordering and bill splitting.
 5. Pocket-Money Mode.

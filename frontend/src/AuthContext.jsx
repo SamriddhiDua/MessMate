@@ -1,0 +1,5 @@
+import{createContext,useContext,useEffect,useState}from'react';import{api}from'./services/api';
+const AuthContext=createContext(null);
+export function AuthProvider({children}){const[user,setUser]=useState(null),[loading,setLoading]=useState(true);useEffect(()=>{api.get('/auth/me').then(r=>setUser(r.data.user)).catch(()=>setUser(null)).finally(()=>setLoading(false))},[]);async function login(credentials){const r=await api.post('/auth/login',credentials);setUser(r.data.user);return r.data.user}async function register(profile){const r=await api.post('/auth/register',profile);setUser(r.data.user);return r.data.user}async function updateProfile(profile){const r=await api.put('/auth/me',profile);setUser(r.data.user);return r.data.user}async function logout(){try{await api.post('/auth/logout')}catch{/* Clearing local state still signs this browser out. */}finally{setUser(null)}}return <AuthContext.Provider value={{user,loading,login,register,updateProfile,logout}}>{children}</AuthContext.Provider>}
+export function useAuth(){const value=useContext(AuthContext);if(!value)throw new Error('useAuth must be used inside AuthProvider');return value}
+
