@@ -128,9 +128,12 @@ Do not commit `.env` or expose credentials.
 
 From the project root:
 
+Authentication and campus profiles use the backend. Phase 4 menus and uploads use persistent records. Other product screens retain demo data. Radar can request AI-powered recommendations when Gemini is configured; rule-based fallback remains available.
+
+## Phase 2 status
+
 ```bash
 docker compose -p messmate up -d --build
-```
 
 Check the services:
 
@@ -288,6 +291,10 @@ MessMate/
 
 **The Mess Fixers**
 
+Radar and the simulated restaurant catalogue use backend records; Gemini recommendations are optional. There is no Swiggy integration, live ordering, delivery, or payment.
+
+## Phase 4 weekly menus and private uploads
+
 MessMate is developed as a student-led innovation project for the Swiggy Food for Thought 2.0 Challenge.
 
 **Repository:**  
@@ -296,3 +303,20 @@ https://github.com/SamriddhiDua/MessMate
 ---
 
 *MessMate — Better food decisions. Smarter group orders. Happier hostel life.*
+
+Run `mvn -f backend/pom.xml clean verify` before `docker compose --project-name messmate build backend`, then `docker compose --project-name messmate up -d backend`. Run frontend checks from `frontend` with `npm test`, `npm run lint` and `npm run build`.
+
+# Gemini Radar recommendations
+
+Radar offers an optional **Explain this meal** action. The backend uses the Google Gen AI Java SDK 1.65.0 for structured recommendations when configured. The existing rule-based engine remains available when Gemini is disabled, missing a key, rate-limited, times out or returns an invalid response.
+
+For local use, set these values in your own root `.env` file and rebuild the backend image after running the Maven verification described below.
+
+```dotenv
+GEMINI_API_KEY=your-google-ai-studio-key
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_ENABLED=true
+GEMINI_TIMEOUT_SECONDS=8
+```
+
+Leave `GEMINI_ENABLED=false` to avoid external requests. Requests are generated on demand from meal and preference data, with bounded timeouts and a short per-student cache. The model receives no account email or room number. Model availability depends on your Google project. No real ordering, payment or Swiggy integration is provided.

@@ -1,0 +1,56 @@
+.demo-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .35rem .75rem;
+  background: #edf2e9;
+  color: #294638;
+  border: 1px solid #d9e3d4;
+  border-radius: 10px;
+  padding: 12px 15px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.catalogue-filters, .catalogue-grid, .group-forms {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.catalogue-filters label, .group-detail label { min-width: 0; }
+.catalogue-filters input, .catalogue-filters select, .group-detail input,
+.group-forms input, .group-forms select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.catalogue-grid .card, .group-forms .card { margin: 0; min-width: 0; }
+.group-forms { margin: 16px 0; }
+.restaurant-card, .group-detail { overflow-wrap: anywhere; }
+.catalogue-items { margin: 14px 0; }
+.catalogue-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+  padding: 13px 0;
+}
+.catalogue-item-info { display: grid; gap: 4px; min-width: 0; }
+.quantity-control { display: inline-flex; align-items: center; gap: 9px; color: var(--forest); }
+.quantity-control button {
+  border: 1px solid #cbd9cc;
+  background: #f2f6ef;
+  color: var(--forest);
+  border-radius: 8px;
+  width: 36px;
+  height: 36px;
+  cursor: pointer;
+  font-weight: 750;
+}
+.quantity-control button:disabled { opacity: .45; cursor: default; }
+.catalogue-link { display: inline-block; margin: 16px 0; }
+@media (max-width: 760px) {
+  .catalogue-filters, .catalogue-grid, .group-forms { grid-template-columns: minmax(0, 1fr); }
+  .catalogue-filters label { margin: 4px 0; }
+}

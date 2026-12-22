@@ -100,3 +100,16 @@ These endpoints use the existing authenticated student session. Group checkout i
 | GET | `/api/v1/mess-wars` | Campus leaderboard, personal points and challenge progress |
 
 Simulated checkout records one expense and ten points per participant with a nonempty cart. Repeating checkout returns the existing result. Recommendations use recorded preferences and a daily budget estimate. Gap scores are withheld until three responses exist.
+
+# Radar recommendations
+
+`POST /api/v1/radar/recommendations` uses the signed-in student's profile and published meal.
+Send `{"date":"2026-12-22","mealType":"LUNCH"}`. Supported meal types are
+`BREAKFAST`, `LUNCH`, `EVENING_SNACKS` and `DINNER`. A missing published meal returns 404.
+
+The response contains `summary`, `currentMeal`, `preferenceGap`, `alternatives`,
+`explanation`, `confidence`, `provenance`, `provider` and `generatedAt`.
+Alternative details and prices come from the local catalogue. `provider` is
+`GEMINI` only after a validated model response, otherwise `RULE_BASED`.
+The existing `GET /api/v1/radar` and feedback endpoints remain available.
+Catalogue entries and checkout remain simulated.
