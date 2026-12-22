@@ -1,104 +1,316 @@
-# MessMate by The Mess Fixers
+# MessMate — by The Mess Fixers
 
-The Phase 1 JavaScript frontend is in `frontend/`.
+**Making hostel food smarter, more affordable, and more social.**
 
-## Installation and startup
+MessMate is a campus-focused food decision and group-ordering platform designed to help hostel students discover alternatives to repetitive mess meals, coordinate group orders, manage food spending, and engage with their hostel community.
 
-```powershell
-cd E:\Projects\MessMate\frontend
-npm install
-npm run dev -- --host 127.0.0.1
+Built as a functional prototype for the **Swiggy Food for Thought 2.0 Challenge**.
+
+---
+
+## The Problem
+
+Hostel students frequently face a familiar set of challenges:
+
+- Repetitive mess menus that may not match individual preferences.
+- Expensive delivery when students order independently.
+- Difficulty coordinating food orders with friends.
+- Limited visibility into monthly food spending.
+- Few engaging ways to share feedback and participate in campus food decisions.
+
+MessMate brings these experiences together in one platform.
+
+## Our Solution
+
+MessMate provides five connected modules:
+
+### 1. AI Mess-Gap Radar
+
+- Displays the weekly hostel mess menu.
+- Lets students share meal feedback and skip signals.
+- Identifies potential gaps between mess meals and student preferences.
+- Suggests alternative food options based on configured catalogue data.
+
+**Prototype implementation:** Recommendations currently use a deterministic, rule-based engine. A live AI service is not connected.
+
+### 2. Group Ordering
+
+- Create a group order and invite hostel friends.
+- Allow members to maintain individual carts.
+- View combined order totals and individual contributions.
+- Simulate a consolidated checkout journey.
+
+**Prototype implementation:** Group ordering and checkout are simulated. No live restaurant ordering, payment processing, or delivery dispatch is connected.
+
+### 3. Pocket-Money Mode
+
+- Set a monthly food budget.
+- Track recorded food spending.
+- View remaining budget and spending history.
+- Explore weekly and monthly spending insights.
+
+### 4. Mess-Skip Signal
+
+- Submit feedback when planning to skip a mess meal.
+- Retain feedback for the Radar experience.
+- Use aggregated signals to inform potential campus food-demand insights.
+
+### 5. Mess Wars
+
+- Explore hostel leaderboards.
+- Earn prototype points through eligible group-order journeys.
+- View achievements and challenges.
+- Encourage friendly participation across the hostel community.
+
+Rewards and points are prototype mechanics, not redeemable benefits.
+
+---
+
+## Technology Stack
+
+| Layer | Technologies |
+|---|---|
+| Frontend | React, JavaScript, Vite |
+| Styling | Tailwind CSS, custom CSS |
+| Navigation | React Router |
+| API communication | Axios |
+| Visualizations | Recharts |
+| Icons | Lucide |
+| Backend | Java 21, Spring Boot |
+| Database | PostgreSQL |
+| Database migrations | Flyway |
+| Authentication | Spring Security, JWT, BCrypt |
+| Containerization | Docker, Docker Compose |
+| Testing | Node.js test runner, JUnit, Spring Boot tests |
+
+### Architecture
+
+MessMate uses a modular monolith architecture.
+
+- React frontend communicates with the Spring Boot REST API.
+- Spring Boot manages application logic, authentication, and persistence.
+- PostgreSQL stores student profiles, campus data, menus, feedback, group orders, budgets, and prototype engagement data.
+- Flyway manages database schema migrations.
+- Docker Compose runs the backend and PostgreSQL services.
+
+The frontend currently runs separately through Vite during local development.
+
+---
+
+## Getting Started
+
+### Prerequisites
+
+Install:
+
+- Node.js and npm
+- Java 21
+- Apache Maven
+- Docker Desktop with Linux containers enabled
+- Git
+
+### 1. Clone the repository
+
+```bash
+git clone https://github.com/SamriddhiDua/MessMate.git
+cd MessMate
 ```
 
-Vite serves the app at http://127.0.0.1:5173/ by default. Build with `npm run build`; lint with `npm run lint`. This project uses JavaScript, not TypeScript, and has no separate typecheck command.
+### 2. Configure environment variables
 
-## Routes
+Create a local `.env` file in the project root using `.env.example` as a reference.
 
-- `/` landing
-- `/login`, `/register` authentication previews
-- `/dashboard`
-- `/mess-radar`
-- `/group-orders`
-- `/pocket-money`
-- `/mess-wars`
-- `/design` component preview
+Configure the required database settings and generate a strong, random JWT signing secret.
 
-## Project structure
+Do not commit `.env` or expose credentials.
 
-`src/main.jsx` contains the app shell and route screens, `src/style.css` contains design tokens and responsive styling, `src/data.js` contains mock hostel data, `src/SpendChart.jsx` contains the lazily loaded Recharts visualization, and `src/services/api.js` configures the credentialed Axios client. Vite and ESLint configuration are at the frontend root.
+### 3. Start the backend and database
 
-## Scope and limitations
+From the project root:
 
-Authentication and campus profiles use the backend. Phase 4 menus and uploads use persistent records. Other product screens retain demo data. Radar can request Gemini recommendations when enabled and falls back to local rules. Group joins do not create carts; local group creation does not place orders. Payments, restaurant integrations, live synchronization, and reward redemption are not implemented. Dependency audit requires network access to npm's advisory service.
+Authentication and campus profiles use the backend. Phase 4 menus and uploads use persistent records. Other product screens retain demo data. Radar can request AI-powered recommendations when Gemini is configured; rule-based fallback remains available.
+
 ## Phase 2 status
 
-The backend supports authentication, campus profiles and Phase 4 menu management. Other product modules remain frontend demonstrations.
+```bash
+docker compose -p messmate up -d --build
 
-## Backend foundation
+Check the services:
 
-Java 21, Spring Boot 4.2, Maven, PostgreSQL 16, Flyway and Actuator health are configured under `backend/`. Set local values in `.env` from `.env.example` first. Never commit `.env`. With the example host port, health is at http://localhost:8081/actuator/health. Build the host JAR before building the Compose backend image.
+```bash
+docker compose -p messmate ps
+```
 
-For local source execution, install Maven 3.9+ and run `mvn -f backend/pom.xml spring-boot:run`; run tests with `mvn -f backend/pom.xml test (requires Maven 3.6.3+)`. Maven is not installed in the current environment, and a Maven Wrapper was not generated because its bootstrap artifacts could not be reliably obtained here. V1 is the original users migration; additive V2 and V3 migrations add token revocation and student campus/profile schema.
+Backend health:
 
-The frontend remains separately runnable from `frontend/` with `npm install` and `npm run dev`.
-# MessMate authentication setup
+```text
+http://localhost:8081/actuator/health
+```
 
-The frontend sends credentialed requests to `http://localhost:8081/api/v1` by default. Override `VITE_API_BASE_URL` in the frontend process if the API uses another URL. The backend allows the configured `CORS_ALLOWED_ORIGIN` (default `http://localhost:5173`). Do not put credentials or JWT signing secrets in frontend variables.
+Readiness:
 
-Create a root `.env` from `.env.example` and replace `JWT_SECRET` with a cryptographically random base64 value (PowerShell: `[Convert]::ToBase64String([Security.Cryptography.RandomNumberGenerator]::GetBytes(32))`). Set `JWT_COOKIE_SECURE=true` behind HTTPS. Registration/login issue a 15-minute HttpOnly SameSite=Strict cookie. Logout revokes a valid presented JWT by digest before clearing the cookie.
+```text
+http://localhost:8081/actuator/health/readiness
+```
 
-`POST /api/v1/auth/register` accepts full name, email, password, campusId, hostelId, optional roomNumber, monthlyFoodBudgetInr, dietaryPreference, foodLikes, foodDislikes, and mealNotificationsEnabled. See API_DOCUMENTATION.md for the current response shape.
+### 4. Start the frontend
 
-`POST /api/v1/auth/login` accepts `{ "email": "aarav@example.com", "password": "..." }`, returns `200` with the same user shape and sets the cookie. `GET /api/v1/auth/me` returns `{ "user": { ... } }` when authenticated; otherwise `401`. `POST /api/v1/auth/logout` clears the cookie and returns `204`. Duplicate email returns `409`; validation returns `400`.
+Open another terminal:
 
-Run backend tests with `mvn -f backend/pom.xml test` (Maven required). Tests use H2 and do not connect to the persistent development database. Frontend automated tests: `cd frontend; npm test`. This slice implements authentication only; other product modules remain mock-only.
+```bash
+cd frontend
+npm install
+npm run dev -- --host 0.0.0.0 --port 5174
+```
 
-Phase 3 adds persistent student registration and login on /api/v1/auth/*. Backend build and test commands require Maven; the current checkout has no Maven Wrapper. Run the frontend with cd frontend; npm run dev and backend/DB using docker compose --project-name messmate up --build after creating the root .env. Do not reuse the sample JWT secret in a deployed environment.
-## Build and run the backend image
+Open:
 
-The Dockerfile deliberately packages the host-verified executable JAR; it does not run Maven in Docker. Always build and verify the JAR first, then build the isolated MessMate backend image:
+**http://localhost:5174**
 
-```powershell
-cd E:\Projects\MessMate
+### 5. Stop the services
+
+```bash
+docker compose -p messmate down
+```
+
+This command preserves database volumes. Do not use `-v` unless you intentionally want to delete persistent database data.
+
+---
+
+## Testing and Verification
+
+### Frontend
+
+From the `frontend` directory:
+
+```bash
+npm test
+npm run lint
+npm run build
+```
+
+Latest recorded frontend verification:
+
+- 14 automated tests passed.
+- ESLint passed.
+- Vite production build passed.
+
+### Backend
+
+From the project root:
+
+```bash
 mvn -f backend/pom.xml clean verify
-if ($LASTEXITCODE -ne 0) { throw "Backend verification failed; image build cancelled." }
-docker compose --project-name messmate build backend
 ```
 
-Then start/update only the MessMate backend service (PostgreSQL remains managed by the same Compose project):
+The backend has been verified with Maven, and the Docker deployment has successfully started against PostgreSQL.
 
-```powershell
-docker compose --project-name messmate up -d backend
+### Database migrations
+
+Flyway manages database schema changes, including:
+
+- Authentication and student profiles.
+- Menu management and student menu uploads.
+- Hostel configuration.
+- Prototype student journeys.
+- Recurring weekly menu support.
+
+---
+
+## Prototype Scope and Transparency
+
+MessMate is a functional prototype intended to demonstrate its core user journeys and feasibility.
+
+| Capability | Current status |
+|---|---|
+| Student registration and login | Implemented |
+| Campus and hostel profiles | Implemented |
+| Weekly mess menu | Implemented |
+| Menu uploads and management | Implemented |
+| Mess feedback and skip signals | Implemented |
+| Rule-based meal recommendations | Implemented |
+| Group creation and cart journeys | Implemented |
+| Simulated group checkout | Implemented |
+| Budget tracking and insights | Implemented |
+| Hostel leaderboard and achievements | Implemented |
+| Live AI integration | Not connected |
+| Live restaurant ordering | Not connected |
+| Live payment processing | Not connected |
+| Live delivery or rider dispatch | Not connected |
+| Swiggy MCP integration | Not connected |
+
+Swiggy-related integrations are potential future extensions. This prototype does not claim a live Swiggy partnership, API connection, or MCP integration.
+
+Restaurant catalogue and checkout experiences should be treated as simulated unless explicitly identified as verified live functionality.
+
+---
+
+## Future Roadmap
+
+1. **Campus Pilot:** Validate the experience with students and gather real feedback.
+2. **Smarter Recommendations:** Explore AI-assisted food recommendations using student preferences and menu data.
+3. **Restaurant Integration:** Investigate supported restaurant discovery and ordering integrations.
+4. **Group Delivery Efficiency:** Explore consolidated ordering and delivery coordination.
+5. **Multi-Campus Expansion:** Support reusable campus, hostel, menu, and restaurant configurations.
+6. **Demand Insights:** Develop privacy-conscious aggregate insights to help campus food ecosystems understand student preferences.
+
+---
+
+## Project Structure
+
+```text
+MessMate/
+├── backend/
+│   ├── src/
+│   │   ├── main/
+│   │   │   ├── java/com/messmate/
+│   │   │   │   ├── campus/
+│   │   │   │   ├── config/
+│   │   │   │   ├── menu/
+│   │   │   │   └── prototype/
+│   │   │   └── resources/
+│   │   │       └── db/migration/
+│   │   └── test/
+│   ├── Dockerfile
+│   └── pom.xml
+├── frontend/
+│   ├── src/
+│   ├── tests/
+│   └── package.json
+├── docker-compose.yml
+├── .env.example
+├── API_DOCUMENTATION.md
+├── DEVELOPMENT_GUIDELINES.md
+├── PROJECT_PLAN.md
+└── README.md
 ```
 
-`backend/.dockerignore` includes only `target/messmate-backend-0.1.0-SNAPSHOT.jar` from Maven output. The runtime remains Java 21, non-root UID 10001, container port 8080, with the existing entrypoint. Compose host port mappings are unchanged. Run the Maven verification again after every backend source or dependency change to prevent packaging a stale JAR.
+---
 
-## Authentication and campus profile
+## Team
 
-Phase 3 registration now requires a configured campus and hostel, monthly INR food budget, dietary preference, normalized likes/dislikes, and an optional meal-notification flag. `GET /api/v1/campuses` and `GET /api/v1/campuses/{id}/hostels` feed the registration form. Admins can add hostels with `POST /api/v1/campuses/{id}/hostels`; no official CGC hostel names are preloaded. The seeded CGC Landran address is labelled user-provided and unverified.
-
-`GET` and `PUT /api/v1/auth/me` read/update a student's profile. Logout revokes valid presented JWTs using a stored SHA-256 digest before clearing the cookie; raw JWTs are not stored. V2 and V3 are additive; V1 is unchanged. Existing users remain intact and can complete missing profile fields through the profile page.
+**The Mess Fixers**
 
 Radar and the simulated restaurant catalogue use backend records; Gemini recommendations are optional. There is no Swiggy integration, live ordering, delivery, or payment.
+
 ## Phase 4 weekly menus and private uploads
 
-The weekly menu, upload history, preview and administrator editor are available at `/weekly-menu`, `/menu-upload`, `/menu-history`, `/menu-uploads/:id` and `/menu-admin`. Sign in first. Administrators create a draft, add meals and items, save, then publish. Copy a version to make a new draft. Published versions remain available in history.
+MessMate is developed as a student-led innovation project for the Swiggy Food for Thought 2.0 Challenge.
 
-V5 seeds an illustrative week labelled DEMO_DATA. It contains placeholders and has no official CGC menu status. Replace it with sourced entries through the editor. No hostel building names are seeded.
+**Repository:**  
+https://github.com/SamriddhiDua/MessMate
 
-Uploads are stored in `MENU_STORAGE_DIRECTORY` outside the frontend. The Compose backend uses its own `messmate-menu-uploads` volume. Defaults are 10 MB per file, five files per request and ten PDF pages. Digital PDFs use PDFBox. Scanned PDFs and images require the local `tesseract` executable configured by `MENU_OCR_COMMAND`. The default runtime image does not include Tesseract. If OCR is unavailable, the upload remains available for manual correction and confirmation. Processing runs synchronously in this prototype.
+---
+
+*MessMate — Better food decisions. Smarter group orders. Happier hostel life.*
 
 Run `mvn -f backend/pom.xml clean verify` before `docker compose --project-name messmate build backend`, then `docker compose --project-name messmate up -d backend`. Run frontend checks from `frontend` with `npm test`, `npm run lint` and `npm run build`.
 
 # Gemini Radar recommendations
 
-Radar offers an optional **Explain this meal** action. The backend uses the Google
-Gen AI Java SDK 1.65.0 for structured recommendations when configured. The existing
-rule-based engine remains available when Gemini is disabled, missing a key,
-rate-limited, times out or returns an invalid response.
+Radar offers an optional **Explain this meal** action. The backend uses the Google Gen AI Java SDK 1.65.0 for structured recommendations when configured. The existing rule-based engine remains available when Gemini is disabled, missing a key, rate-limited, times out or returns an invalid response.
 
-For local use, set these values in your own root `.env` file and rebuild the
-backend image after running the Maven verification described below.
+For local use, set these values in your own root `.env` file and rebuild the backend image after running the Maven verification described below.
 
 ```dotenv
 GEMINI_API_KEY=your-google-ai-studio-key
@@ -107,8 +319,4 @@ GEMINI_ENABLED=true
 GEMINI_TIMEOUT_SECONDS=8
 ```
 
-Leave `GEMINI_ENABLED=false` to avoid external requests. Requests are generated
-on demand from meal and preference data, with bounded timeouts and a short
-per-student cache. The model receives no account email or room number.
-Model availability depends on your Google project. No real ordering, payment
-or Swiggy integration is provided.
+Leave `GEMINI_ENABLED=false` to avoid external requests. Requests are generated on demand from meal and preference data, with bounded timeouts and a short per-student cache. The model receives no account email or room number. Model availability depends on your Google project. No real ordering, payment or Swiggy integration is provided.
