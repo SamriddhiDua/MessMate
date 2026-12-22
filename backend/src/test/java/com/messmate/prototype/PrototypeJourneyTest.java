@@ -10,6 +10,8 @@ import com.messmate.campus.repository.HostelRepository;
 import com.messmate.prototype.PrototypeDtos.*;
 import com.messmate.menu.MenuDtos;
 import com.messmate.menu.service.WeeklyMenuService;
+import com.messmate.menu.MenuDtos.MealType;
+import com.messmate.recommendation.*;
 import jakarta.servlet.http.Cookie;
 import jakarta.persistence.EntityManager;
 import java.math.BigDecimal;
@@ -20,15 +22,21 @@ import java.util.Locale;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 @SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:prototype;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
     "spring.datasource.driver-class-name=org.h2.Driver","spring.datasource.username=sa","spring.datasource.password=",
@@ -46,6 +54,9 @@ class PrototypeJourneyTest {
     @Autowired WeeklyMenuService menus;
     @Autowired JwtService jwt;
     @Autowired EntityManager entityManager;
+    @Autowired GeminiRecommendationProvider gemini;
+    @Autowired RuleBasedRecommendationProvider rules;
+    @MockitoBean GeminiClient client;
     @Autowired MockMvc mvc;
     UUID campus, restaurant=UUID.randomUUID(), item=UUID.randomUUID(), meal=UUID.randomUUID();
     Cookie cookie;
@@ -75,6 +86,58 @@ class PrototypeJourneyTest {
         assertEquals(1,signal.responses());assertEquals(1,signal.likes());assertEquals("LIKE",signal.ownSignal());
         service.setBudget("one@example.com",new BudgetInput(new BigDecimal("1000")));
         assertTrue(service.radar("one@example.com",null).alternatives().isEmpty());
+    }
+    @Test void mockedGeminiUsesStudentContextAndReturnsGroundedRecommendations() throws Exception {
+        when(client.available()).thenReturn(true);
+        when(client.generate(anyString())).thenReturn("""
+            {"summary":"A modest option","preferenceGap":"No personal signal yet",
+             "explanation":"The listed option fits the budget estimate.","confidence":"LOW",
+             "alternatives":[{"index":1,"explanation":"Within the daily estimate."}]}
+            """);
+        LocalDate date=LocalDate.now(ZoneId.of("Asia/Kolkata")).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        mvc.perform(post("/api/v1/radar/recommendations").contentType("application/json")
+            .content("{\"date\":\""+date+"\",\"mealType\":\"LUNCH\"}"))
+            .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/v1/radar/recommendations").cookie(cookie).contentType("application/json")
+            .content("{\"date\":\""+date+"\",\"mealType\":\"LUNCH\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.provider").value("GEMINI"))
+            .andExpect(jsonPath("$.alternatives[0].itemName").value("Demo dal"))
+            .andExpect(jsonPath("$.confidence").value("LOW"));
+        var prompt=org.mockito.ArgumentCaptor.forClass(String.class);
+        verify(client).generate(prompt.capture());
+        assertFalse(prompt.getValue().contains("one@example.com"));
+        assertFalse(prompt.getValue().contains(campus.toString()));
+    }
+    @Test @ExtendWith(OutputCaptureExtension.class)
+    void unavailableOrInvalidGeminiFallsBackWithoutRetry(CapturedOutput output) {
+        LocalDate date=LocalDate.now(ZoneId.of("Asia/Kolkata")).with(java.time.temporal.TemporalAdjusters.previousOrSame(java.time.DayOfWeek.MONDAY));
+        assertFalse(new SdkGeminiClient("", "model",true,1).available());
+        assertFalse(new SdkGeminiClient("placeholder","model",false,1).available());
+        var local=new RecommendationService(service,db,client,gemini,rules);
+        assertEquals("RULE_BASED",local.recommend("one@example.com",date,MealType.LUNCH).provider());
+        verify(client,never()).generate(anyString());
+        when(client.available()).thenReturn(true);
+        for(String failure:List.of("timeout","rate limit","invalid JSON","unsupported choice","missing fields","markup")) {
+            reset(client);when(client.available()).thenReturn(true);
+            if(failure.equals("invalid JSON")) when(client.generate(anyString())).thenReturn("not json");
+            else if(failure.equals("unsupported choice")) when(client.generate(anyString())).thenReturn("""
+                {"summary":"Summary","preferenceGap":"Gap","explanation":"Explanation","confidence":"LOW",
+                 "alternatives":[{"index":999,"explanation":"Unknown"}]}
+                """);
+            else if(failure.equals("missing fields")) when(client.generate(anyString())).thenReturn("{}");
+            else if(failure.equals("markup")) when(client.generate(anyString())).thenReturn("""
+                {"summary":"<b>Summary</b>","preferenceGap":"Gap","explanation":"Explanation","confidence":"LOW","alternatives":[]}
+                """);
+            else when(client.generate(anyString())).thenThrow(new IllegalStateException("fake-private-marker"));
+            local=new RecommendationService(service,db,client,gemini,rules);
+            var result=local.recommend("one@example.com",date,MealType.LUNCH);
+            assertEquals("RULE_BASED",result.provider());
+            assertFalse(result.toString().contains(failure));
+            assertFalse(result.toString().contains("fake-private-marker"));
+            assertEquals("RULE_BASED",local.recommend("one@example.com",date,MealType.LUNCH).provider());
+            verify(client,times(1)).generate(anyString());
+        }
+        assertFalse(output.getAll().contains("fake-private-marker"));
     }
     @Test void recurringMenuAppliesAcrossWeeksAndHostelsUntilDatedReplacement() throws Exception {
         UUID author=db.queryForObject("SELECT id FROM users WHERE email='one@example.com'",UUID.class);

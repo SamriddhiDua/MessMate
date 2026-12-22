@@ -29,7 +29,7 @@ Vite serves the app at http://127.0.0.1:5173/ by default. Build with `npm run bu
 
 ## Scope and limitations
 
-Authentication and campus profiles use the backend. Phase 4 menus and uploads use persistent records. Other product screens retain demo data. Radar does not call AI. Group joins do not create carts; local group creation does not place orders. Payments, restaurant integrations, live synchronization, and reward redemption are not implemented. Dependency audit requires network access to npm's advisory service.
+Authentication and campus profiles use the backend. Phase 4 menus and uploads use persistent records. Other product screens retain demo data. Radar can request Gemini recommendations when enabled and falls back to local rules. Group joins do not create carts; local group creation does not place orders. Payments, restaurant integrations, live synchronization, and reward redemption are not implemented. Dependency audit requires network access to npm's advisory service.
 ## Phase 2 status
 
 The backend supports authentication, campus profiles and Phase 4 menu management. Other product modules remain frontend demonstrations.
@@ -79,7 +79,7 @@ Phase 3 registration now requires a configured campus and hostel, monthly INR fo
 
 `GET` and `PUT /api/v1/auth/me` read/update a student's profile. Logout revokes valid presented JWTs using a stored SHA-256 digest before clearing the cookie; raw JWTs are not stored. V2 and V3 are additive; V1 is unchanged. Existing users remain intact and can complete missing profile fields through the profile page.
 
-Feedback/radar and restaurant catalogue backend functionality remain outside Phase 4. There is no Swiggy integration, live ordering, delivery, or payment.
+Radar and the simulated restaurant catalogue use backend records; Gemini recommendations are optional. There is no Swiggy integration, live ordering, delivery, or payment.
 ## Phase 4 weekly menus and private uploads
 
 The weekly menu, upload history, preview and administrator editor are available at `/weekly-menu`, `/menu-upload`, `/menu-history`, `/menu-uploads/:id` and `/menu-admin`. Sign in first. Administrators create a draft, add meals and items, save, then publish. Copy a version to make a new draft. Published versions remain available in history.
@@ -89,3 +89,26 @@ V5 seeds an illustrative week labelled DEMO_DATA. It contains placeholders and h
 Uploads are stored in `MENU_STORAGE_DIRECTORY` outside the frontend. The Compose backend uses its own `messmate-menu-uploads` volume. Defaults are 10 MB per file, five files per request and ten PDF pages. Digital PDFs use PDFBox. Scanned PDFs and images require the local `tesseract` executable configured by `MENU_OCR_COMMAND`. The default runtime image does not include Tesseract. If OCR is unavailable, the upload remains available for manual correction and confirmation. Processing runs synchronously in this prototype.
 
 Run `mvn -f backend/pom.xml clean verify` before `docker compose --project-name messmate build backend`, then `docker compose --project-name messmate up -d backend`. Run frontend checks from `frontend` with `npm test`, `npm run lint` and `npm run build`.
+
+# Gemini Radar recommendations
+
+Radar offers an optional **Explain this meal** action. The backend uses the Google
+Gen AI Java SDK 1.65.0 for structured recommendations when configured. The existing
+rule-based engine remains available when Gemini is disabled, missing a key,
+rate-limited, times out or returns an invalid response.
+
+For local use, set these values in your own root `.env` file and rebuild the
+backend image after running the Maven verification described below.
+
+```dotenv
+GEMINI_API_KEY=your-google-ai-studio-key
+GEMINI_MODEL=gemini-3.5-flash-lite
+GEMINI_ENABLED=true
+GEMINI_TIMEOUT_SECONDS=8
+```
+
+Leave `GEMINI_ENABLED=false` to avoid external requests. Requests are generated
+on demand from meal and preference data, with bounded timeouts and a short
+per-student cache. The model receives no account email or room number.
+Model availability depends on your Google project. No real ordering, payment
+or Swiggy integration is provided.

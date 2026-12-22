@@ -65,3 +65,12 @@ V5 introduces weekly menu versions, meals, items, dietary tags, private uploads,
 The upload directory must be writable by the backend process and outside the frontend public directory. Configure MENU_STORAGE_DIRECTORY, MENU_MAX_FILE_BYTES, MENU_MAX_FILES, MENU_MAX_PAGES, MENU_MAX_FILE_SIZE, MENU_MAX_REQUEST_SIZE and MENU_OCR_COMMAND as needed. PDFBox reads digital text. Install Tesseract separately and configure its executable to enable OCR for images and scanned PDFs. A failed extraction retains the file and allows manual entry. Extraction is synchronous and the parser requires student review.
 
 Verify with `mvn -f backend/pom.xml clean verify` and frontend test, lint and build commands. For Docker, rebuild the verified host JAR before building only the MessMate backend image. The menu upload volume is separate from the PostgreSQL volume.
+
+# Radar recommendation providers
+
+Keep provider selection in `RecommendationService` and SDK calls in
+`SdkGeminiClient`. Provider output must reference supplied catalogue indices;
+the backend resolves names and prices. Keep generated text bounded and render
+it as plain text. Use mocked clients in tests and retain the rule-based fallback
+for unavailable or invalid responses. Never include account identifiers in
+model inputs or log raw provider errors.

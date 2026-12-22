@@ -37,6 +37,11 @@ management:
       probes:
         enabled: true
 app:
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-3.5-flash-lite}
+    enabled: ${GEMINI_ENABLED:false}
+    timeout-seconds: ${GEMINI_TIMEOUT_SECONDS:8}
   menu:
     storage-directory: ${MENU_STORAGE_DIRECTORY:./private-menu-uploads}
     max-file-bytes: ${MENU_MAX_FILE_BYTES:10485760}
